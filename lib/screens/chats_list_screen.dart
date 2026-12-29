@@ -5,7 +5,10 @@ import '../models/chat_models.dart';
 import 'chat_screen.dart';
 import 'login_screen.dart';
 
-/// Displays a searchable list of conversations with unread message badges.
+enum _ChatsFilter { all, unread, online }
+
+/// WhatsApp-inspired, Instagram-styled conversations screen with animated
+/// story rings, filter pills, search, Hero avatars, and gradient unread badges.
 class ChatsListScreen extends StatefulWidget {
   const ChatsListScreen({
     super.key,
@@ -20,10 +23,13 @@ class ChatsListScreen extends StatefulWidget {
   State<ChatsListScreen> createState() => _ChatsListScreenState();
 }
 
-class _ChatsListScreenState extends State<ChatsListScreen> {
+class _ChatsListScreenState extends State<ChatsListScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   late List<ChatRoom> _rooms;
   String _searchQuery = '';
+  _ChatsFilter _activeFilter = _ChatsFilter.all;
+  late final AnimationController _listAnimController;
 
   @override
   void initState() {
@@ -33,10 +39,15 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
           SampleChatData.createInitialRooms(widget.currentUserName),
     );
     _sortRoomsByActivity();
+    _listAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    )..forward();
   }
 
   @override
   void dispose() {
+    _listAnimController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -54,9 +65,14 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
 
   List<ChatRoom> get _filteredRooms {
     final query = _searchQuery.trim().toLowerCase();
-    if (query.isEmpty) return _rooms;
-
     return _rooms.where((room) {
+      if (_activeFilter == _ChatsFilter.unread && room.unreadCount == 0) {
+        return false;
+      }
+      if (_activeFilter == _ChatsFilter.online && !room.isOnline) {
+        return false;
+      }
+      if (query.isEmpty) return true;
       final matchesName = room.name.toLowerCase().contains(query);
       final matchesSubtitle = room.subtitle.toLowerCase().contains(query);
       final matchesMessage = room.messages.any(
@@ -84,21 +100,139 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
   }
 
   void _openRoom(ChatRoom room) {
-    final clearedRoom = room.unreadCount > 0
-        ? room.copyWith(unreadCount: 0)
-        : room;
+    final clearedRoom =
+        room.unreadCount > 0 ? room.copyWith(unreadCount: 0) : room;
     if (clearedRoom != room) {
       _updateRoom(clearedRoom);
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      PulsePageRoute<void>(
         builder: (_) => ChatScreen(
           room: clearedRoom,
           currentUserName: widget.currentUserName,
           onRoomUpdated: _updateRoom,
         ),
       ),
+    );
+  }
+
+  void _openStoryPreview(ChatRoom room) {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close story',
+      barrierColor: Colors.black.withValues(alpha: 0.72),
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (dialogContext, _, _) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 380),
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: room.gradientColors,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: room.gradientColors.first.withValues(alpha: 0.45),
+                      blurRadius: 30,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        StoryRingAvatar(
+                          initials: room.initials,
+                          gradientColors: const [Colors.white, Colors.white70],
+                          radius: 20,
+                          showRing: false,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                room.name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              Text(
+                                room.subtitle,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      room.storyNote ?? 'Sharing good vibes on Pulse Chat!',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: room.gradientColors.last,
+                      ),
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                        _openRoom(room);
+                      },
+                      icon: const Icon(Icons.chat_bubble_rounded),
+                      label: const Text('Reply in Chat'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutBack,
+        );
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(scale: curved, child: child),
+        );
+      },
     );
   }
 
@@ -143,9 +277,15 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
       id: 'room-${DateTime.now().microsecondsSinceEpoch}',
       name: createdName,
       subtitle: 'Direct message',
-      avatarColorSeed: Theme.of(context).colorScheme.primary,
+      avatarColorSeed: PulsePalette.magentaPink,
+      gradientColors: const [
+        PulsePalette.sunsetAmber,
+        PulsePalette.magentaPink,
+        PulsePalette.deepIndigo,
+      ],
       isOnline: true,
       unreadCount: 0,
+      storyNote: 'Just joined Pulse Chat!',
       messages: const [],
     );
     _updateRoom(newRoom);
@@ -154,7 +294,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
 
   void _signOut() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      PulsePageRoute<void>(builder: (_) => const LoginScreen()),
     );
   }
 
@@ -167,32 +307,41 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 16,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Chats',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                ShaderMask(
+                  shaderCallback: (bounds) =>
+                      PulsePalette.brandGradient.createShader(bounds),
+                  child: const Text(
+                    'Pulse Chat',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
                 ),
                 if (totalUnread > 0) ...[
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 9,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
+                      gradient: PulsePalette.buttonGradient,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '$totalUnread unread',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -223,8 +372,54 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
         behavior: HitTestBehavior.translucent,
         child: Column(
           children: [
+            // Instagram-style horizontal Stories / Status bar
+            SizedBox(
+              height: 98,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                itemCount: _rooms.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemBuilder: (context, index) {
+                  final room = _rooms[index];
+                  final firstName = room.name.split(' ').first;
+                  return InkWell(
+                    key: ValueKey('story_ring_${room.id}'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _openStoryPreview(room),
+                    child: SizedBox(
+                      width: 64,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StoryRingAvatar(
+                            initials: room.initials,
+                            gradientColors: room.gradientColors,
+                            radius: 24,
+                            showRing: true,
+                            isOnline: room.isOnline,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            firstName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: TextField(
                 key: const ValueKey('chats_search_field'),
                 controller: _searchController,
@@ -237,50 +432,107 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search conversations or messages...',
                   prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          key: const ValueKey('clear_search_button'),
-                          tooltip: 'Clear search',
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {
-                              _searchQuery = '';
-                            });
-                          },
-                          icon: const Icon(Icons.close_rounded),
-                        )
-                      : null,
+                  suffixIcon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            key: const ValueKey('clear_search_button'),
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                              });
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
+              ),
+            ),
+            // Animated WhatsApp-style filter chips
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Row(
+                children: [
+                  _FilterPill(
+                    key: const ValueKey('filter_all'),
+                    label: 'All',
+                    selected: _activeFilter == _ChatsFilter.all,
+                    onTap: () =>
+                        setState(() => _activeFilter = _ChatsFilter.all),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPill(
+                    key: const ValueKey('filter_unread'),
+                    label: 'Unread',
+                    selected: _activeFilter == _ChatsFilter.unread,
+                    onTap: () =>
+                        setState(() => _activeFilter = _ChatsFilter.unread),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPill(
+                    key: const ValueKey('filter_online'),
+                    label: 'Online',
+                    selected: _activeFilter == _ChatsFilter.online,
+                    onTap: () =>
+                        setState(() => _activeFilter = _ChatsFilter.online),
+                  ),
+                ],
               ),
             ),
             Expanded(
               child: visibleRooms.isEmpty
                   ? _EmptySearchState(
                       query: _searchQuery,
-                      onClearSearch: () {
+                      hasFilter: _activeFilter != _ChatsFilter.all,
+                      onReset: () {
                         _searchController.clear();
                         setState(() {
                           _searchQuery = '';
+                          _activeFilter = _ChatsFilter.all;
                         });
                       },
                     )
                   : ListView.separated(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.only(bottom: 88),
                       itemCount: visibleRooms.length,
                       separatorBuilder: (_, _) => Divider(
                         height: 1,
-                        indent: 82,
+                        indent: 86,
                         endIndent: 16,
                         color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.35,
+                          alpha: 0.28,
                         ),
                       ),
                       itemBuilder: (context, index) {
                         final room = visibleRooms[index];
-                        return _ConversationTile(
-                          room: room,
-                          onTap: () => _openRoom(room),
+                        final start = (index * 0.08).clamp(0.0, 0.5);
+                        final end = (start + 0.5).clamp(0.0, 1.0);
+                        final anim = CurvedAnimation(
+                          parent: _listAnimController,
+                          curve: Interval(
+                            start,
+                            end,
+                            curve: Curves.easeOutCubic,
+                          ),
+                        );
+
+                        return FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.06),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: _ConversationTile(
+                              room: room,
+                              onTap: () => _openRoom(room),
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -288,11 +540,68 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        key: const ValueKey('new_chat_fab'),
-        tooltip: 'New conversation',
-        onPressed: _showNewChatDialog,
-        child: const Icon(Icons.add_comment_rounded),
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          gradient: PulsePalette.brandGradient,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: PulsePalette.magentaPink.withValues(alpha: 0.36),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: FloatingActionButton(
+          key: const ValueKey('new_chat_fab'),
+          tooltip: 'New conversation',
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          highlightElevation: 0,
+          onPressed: _showNewChatDialog,
+          child: const Icon(Icons.add_comment_rounded),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          gradient: selected ? PulsePalette.buttonGradient : null,
+          color: selected ? null : colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: selected ? Colors.white : colorScheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
@@ -312,51 +621,22 @@ class _ConversationTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final hasUnread = room.unreadCount > 0;
+    final lastMessage = room.lastMessage;
     final timestampText = ChatTimeFormatter.formatRoomTimestamp(
       room.lastActivity,
-    );
-
-    final avatarBg = Color.alphaBlend(
-      room.avatarColorSeed.withValues(alpha: 0.18),
-      colorScheme.surfaceContainerHighest,
     );
 
     return ListTile(
       key: ValueKey('chat_room_${room.id}'),
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      leading: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: avatarBg,
-            child: Text(
-              room.initials,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: room.avatarColorSeed,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (room.isOnline)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF22C55E),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colorScheme.surface,
-                    width: 2.2,
-                  ),
-                ),
-              ),
-            ),
-        ],
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      leading: StoryRingAvatar(
+        initials: room.initials,
+        gradientColors: room.gradientColors,
+        radius: 25,
+        showRing: hasUnread || room.isOnline,
+        isOnline: room.isOnline,
+        heroTag: 'avatar_${room.id}',
       ),
       title: Row(
         children: [
@@ -376,7 +656,7 @@ class _ConversationTile extends StatelessWidget {
               timestampText,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: hasUnread
-                    ? colorScheme.primary
+                    ? PulsePalette.magentaPink
                     : colorScheme.onSurfaceVariant,
                 fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -388,6 +668,14 @@ class _ConversationTile extends StatelessWidget {
         padding: const EdgeInsets.only(top: 4),
         child: Row(
           children: [
+            if (lastMessage != null && lastMessage.isMe) ...[
+              Icon(
+                Icons.done_all_rounded,
+                size: 16,
+                color: PulsePalette.onlineCyan,
+              ),
+              const SizedBox(width: 4),
+            ],
             Expanded(
               child: Text(
                 room.lastMessagePreview,
@@ -405,18 +693,25 @@ class _ConversationTile extends StatelessWidget {
               const SizedBox(width: 10),
               Container(
                 key: ValueKey('unread_badge_${room.id}'),
-                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: colorScheme.primary,
+                  gradient: PulsePalette.buttonGradient,
                   borderRadius: BorderRadius.circular(999),
+                  boxShadow: [
+                    BoxShadow(
+                      color: PulsePalette.magentaPink.withValues(alpha: 0.35),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   room.unreadCount > 99 ? '99+' : '${room.unreadCount}',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onPrimary,
-                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -431,11 +726,13 @@ class _ConversationTile extends StatelessWidget {
 class _EmptySearchState extends StatelessWidget {
   const _EmptySearchState({
     required this.query,
-    required this.onClearSearch,
+    required this.hasFilter,
+    required this.onReset,
   });
 
   final String query;
-  final VoidCallback onClearSearch;
+  final bool hasFilter;
+  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -448,35 +745,43 @@ class _EmptySearchState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.search_off_rounded,
-              size: 48,
-              color: colorScheme.onSurfaceVariant,
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                gradient: PulsePalette.brandGradient,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.search_off_rounded,
+                size: 32,
+                color: Colors.white,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               query.isEmpty
-                  ? 'No conversations yet'
+                  ? 'No conversations in this filter'
                   : 'No matches for "$query"',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Try another name or message keyword.',
+              'Try another keyword or show all chats.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-            if (query.isNotEmpty) ...[
+            if (query.isNotEmpty || hasFilter) ...[
               const SizedBox(height: 16),
               TextButton.icon(
-                onPressed: onClearSearch,
+                onPressed: onReset,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Clear search'),
+                label: const Text('Show all chats'),
               ),
             ],
           ],

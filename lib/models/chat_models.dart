@@ -11,6 +11,7 @@ class ChatMessage {
     required this.timestamp,
     required this.isMe,
     this.isRead = true,
+    this.reaction,
   });
 
   final String id;
@@ -20,6 +21,7 @@ class ChatMessage {
   final DateTime timestamp;
   final bool isMe;
   final bool isRead;
+  final String? reaction;
 
   ChatMessage copyWith({
     String? id,
@@ -29,6 +31,8 @@ class ChatMessage {
     DateTime? timestamp,
     bool? isMe,
     bool? isRead,
+    String? reaction,
+    bool clearReaction = false,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -38,6 +42,7 @@ class ChatMessage {
       timestamp: timestamp ?? this.timestamp,
       isMe: isMe ?? this.isMe,
       isRead: isRead ?? this.isRead,
+      reaction: clearReaction ? null : (reaction ?? this.reaction),
     );
   }
 }
@@ -51,17 +56,25 @@ class ChatRoom {
     required this.subtitle,
     required this.avatarColorSeed,
     required this.messages,
+    this.gradientColors = const [
+      Color(0xFFF58529),
+      Color(0xFFDD2A7B),
+      Color(0xFF8134AF),
+    ],
     this.isOnline = false,
     this.unreadCount = 0,
+    this.storyNote,
   });
 
   final String id;
   final String name;
   final String subtitle;
   final Color avatarColorSeed;
+  final List<Color> gradientColors;
   final List<ChatMessage> messages;
   final bool isOnline;
   final int unreadCount;
+  final String? storyNote;
 
   /// Derives up to two uppercase initials from [name].
   String get initials {
@@ -72,7 +85,9 @@ class ChatRoom {
         .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) {
-      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+      return parts.first
+          .substring(0, parts.first.length >= 2 ? 2 : 1)
+          .toUpperCase();
     }
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
@@ -95,18 +110,22 @@ class ChatRoom {
     String? name,
     String? subtitle,
     Color? avatarColorSeed,
+    List<Color>? gradientColors,
     List<ChatMessage>? messages,
     bool? isOnline,
     int? unreadCount,
+    String? storyNote,
   }) {
     return ChatRoom(
       id: id ?? this.id,
       name: name ?? this.name,
       subtitle: subtitle ?? this.subtitle,
       avatarColorSeed: avatarColorSeed ?? this.avatarColorSeed,
+      gradientColors: gradientColors ?? this.gradientColors,
       messages: messages ?? this.messages,
       isOnline: isOnline ?? this.isOnline,
       unreadCount: unreadCount ?? this.unreadCount,
+      storyNote: storyNote ?? this.storyNote,
     );
   }
 }
@@ -173,7 +192,7 @@ class ChatTimeFormatter {
   }
 }
 
-/// Provides seeded sample conversations so the app is immediately usable.
+/// Provides seeded sample conversations with vibrant non-green palettes.
 class SampleChatData {
   const SampleChatData._();
 
@@ -185,23 +204,31 @@ class SampleChatData {
         id: 'room-maya',
         name: 'Maya Lin',
         subtitle: 'Product Designer',
-        avatarColorSeed: const Color(0xFF4F46E5),
+        avatarColorSeed: const Color(0xFFDD2A7B),
+        gradientColors: const [
+          Color(0xFFF58529),
+          Color(0xFFDD2A7B),
+          Color(0xFF8134AF),
+        ],
         isOnline: true,
         unreadCount: 2,
+        storyNote: 'Polishing gradient micro-interactions ✨',
         messages: [
           ChatMessage(
             id: 'm-1',
             senderId: 'maya',
             senderName: 'Maya Lin',
-            text: 'Hey $currentUserName! Did you review the Material 3 chat card specs?',
+            text:
+                'Hey $currentUserName! Did you review the new gradient chat cards?',
             timestamp: now.subtract(const Duration(hours: 2, minutes: 15)),
             isMe: false,
+            reaction: '❤️',
           ),
           ChatMessage(
             id: 'm-2',
             senderId: 'me',
             senderName: currentUserName,
-            text: 'Yes, the bubble spacing and contrast look super crisp.',
+            text: 'Yes, the bubble colors and transitions feel super lively.',
             timestamp: now.subtract(const Duration(hours: 2, minutes: 10)),
             isMe: true,
           ),
@@ -209,7 +236,7 @@ class SampleChatData {
             id: 'm-3',
             senderId: 'maya',
             senderName: 'Maya Lin',
-            text: 'Awesome! I also pushed dark mode surface tokens.',
+            text: 'Awesome! I swapped every green tone for coral-violet.',
             timestamp: now.subtract(const Duration(minutes: 14)),
             isMe: false,
             isRead: false,
@@ -218,7 +245,7 @@ class SampleChatData {
             id: 'm-4',
             senderId: 'maya',
             senderName: 'Maya Lin',
-            text: 'Let me know how it feels on your device.',
+            text: 'Let me know how the animations feel on your device!',
             timestamp: now.subtract(const Duration(minutes: 12)),
             isMe: false,
             isRead: false,
@@ -229,9 +256,15 @@ class SampleChatData {
         id: 'room-core-eng',
         name: 'Pulse Core Team',
         subtitle: '4 members • Engineering',
-        avatarColorSeed: const Color(0xFF0EA5E9),
+        avatarColorSeed: const Color(0xFF515BD4),
+        gradientColors: const [
+          Color(0xFF38BDF8),
+          Color(0xFF6366F1),
+          Color(0xFFA855F7),
+        ],
         isOnline: true,
         unreadCount: 5,
+        storyNote: 'Shipping smooth 60fps route transitions 🚀',
         messages: [
           ChatMessage(
             id: 'c-1',
@@ -240,6 +273,7 @@ class SampleChatData {
             text: 'Release candidate build passed all widget checks.',
             timestamp: now.subtract(const Duration(days: 1, hours: 3)),
             isMe: false,
+            reaction: '🔥',
           ),
           ChatMessage(
             id: 'c-2',
@@ -264,9 +298,15 @@ class SampleChatData {
         id: 'room-liam',
         name: 'Liam O’Connor',
         subtitle: 'QA Lead',
-        avatarColorSeed: const Color(0xFF10B981),
+        avatarColorSeed: const Color(0xFF8134AF),
+        gradientColors: const [
+          Color(0xFFEC4899),
+          Color(0xFF8B5CF6),
+          Color(0xFF3B82F6),
+        ],
         isOnline: false,
         unreadCount: 0,
+        storyNote: 'Verifying dark mode contrast & reactions',
         messages: [
           ChatMessage(
             id: 'l-1',
@@ -283,6 +323,7 @@ class SampleChatData {
             text: 'Verified! Both clear button and live filter work smoothly.',
             timestamp: now.subtract(const Duration(days: 1, minutes: 20)),
             isMe: false,
+            reaction: '👏',
           ),
         ],
       ),
@@ -290,9 +331,15 @@ class SampleChatData {
         id: 'room-sofia',
         name: 'Sofia Alvarez',
         subtitle: 'Mobile Architect',
-        avatarColorSeed: const Color(0xFFF59E0B),
+        avatarColorSeed: const Color(0xFFF58529),
+        gradientColors: const [
+          Color(0xFFFB923C),
+          Color(0xFFF43F5E),
+          Color(0xFFC026D3),
+        ],
         isOnline: true,
         unreadCount: 1,
+        storyNote: 'Zero heavy dependencies, instant builds ⚡',
         messages: [
           ChatMessage(
             id: 's-1',
@@ -310,8 +357,14 @@ class SampleChatData {
         name: 'Design Feedback',
         subtitle: 'Announcements',
         avatarColorSeed: const Color(0xFFEC4899),
+        gradientColors: const [
+          Color(0xFFF472B6),
+          Color(0xFFD946EF),
+          Color(0xFF6366F1),
+        ],
         isOnline: false,
         unreadCount: 0,
+        storyNote: 'New story rings & emoji reactions live!',
         messages: [
           ChatMessage(
             id: 'n-1',

@@ -12,7 +12,7 @@ void main() {
         id: 'r1',
         name: 'Maya Lin',
         subtitle: 'Designer',
-        avatarColorSeed: Colors.indigo,
+        avatarColorSeed: Colors.pink,
         unreadCount: 2,
         messages: [
           ChatMessage(
@@ -35,6 +35,7 @@ void main() {
   group('PulseChatApp widget flows', () {
     testWidgets('toggles between light and dark themes', (tester) async {
       await tester.pumpWidget(const PulseChatApp());
+      await tester.pumpAndSettle();
 
       MaterialApp app = tester.widget(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.light);
@@ -56,6 +57,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(const PulseChatApp());
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('enter_chat_button')));
       await tester.pump();
@@ -70,11 +72,17 @@ void main() {
 
       expect(find.text('Signed in as Alex Morgan'), findsOneWidget);
       expect(find.text('Maya Lin'), findsOneWidget);
-      expect(find.byKey(const ValueKey('unread_badge_room-maya')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('unread_badge_room-maya')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('filters conversations and clears search', (tester) async {
+    testWidgets('filters conversations by search and filter pills', (
+      tester,
+    ) async {
       await tester.pumpWidget(const PulseChatApp());
+      await tester.pumpAndSettle();
 
       await tester.enterText(
         find.byKey(const ValueKey('login_name_field')),
@@ -83,6 +91,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('enter_chat_button')));
       await tester.pumpAndSettle();
 
+      // Filter by search
       await tester.enterText(
         find.byKey(const ValueKey('chats_search_field')),
         'Sofia',
@@ -97,12 +106,50 @@ void main() {
 
       expect(find.text('Maya Lin'), findsOneWidget);
       expect(find.text('Sofia Alvarez'), findsOneWidget);
+
+      // Filter by Unread pill hides read rooms like Liam O’Connor
+      await tester.tap(find.byKey(const ValueKey('filter_unread')));
+      await tester.pumpAndSettle();
+      expect(find.text('Maya Lin'), findsOneWidget);
+      expect(find.text('Liam O’Connor'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('filter_all')));
+      await tester.pumpAndSettle();
+      expect(find.text('Liam O’Connor'), findsOneWidget);
     });
 
-    testWidgets('opens chat, sends message, and receives simulated reply', (
+    testWidgets('opens story preview and jumps into chat', (tester) async {
+      await tester.pumpWidget(const PulseChatApp());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('login_name_field')),
+        'Alex',
+      );
+      await tester.tap(find.byKey(const ValueKey('enter_chat_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('story_ring_room-maya')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reply in Chat'), findsOneWidget);
+      await tester.tap(find.text('Reply in Chat'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Maya Lin'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('opens chat, sends message, reacts, and receives reply', (
       tester,
     ) async {
       await tester.pumpWidget(const PulseChatApp());
+      await tester.pumpAndSettle();
 
       await tester.enterText(
         find.byKey(const ValueKey('login_name_field')),
@@ -124,26 +171,28 @@ void main() {
 
       await tester.enterText(
         find.byKey(const ValueKey('chat_message_input')),
-        'Testing auto-scroll and send bar!',
+        'Testing gradient bubbles and animations!',
       );
       await tester.pump();
 
       await tester.tap(find.byKey(const ValueKey('chat_send_button')));
       await tester.pump();
 
-      expect(find.text('Testing auto-scroll and send bar!'), findsOneWidget);
+      expect(
+        find.text('Testing gradient bubbles and animations!'),
+        findsOneWidget,
+      );
 
-      // Advance past the simulated reply timer so no pending timers remain.
+      // Advance past the simulated reply timer so typing stops and reply arrives.
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
-      // Verify the simulated reply bubble appeared after sending.
       expect(
         find.text('Sounds good, let us keep moving forward.'),
         findsOneWidget,
       );
 
-      // Navigate back and verify unread badge was cleared and preview updated.
+      // Navigate back and verify unread badge was cleared.
       await tester.pageBack();
       await tester.pumpAndSettle();
 
