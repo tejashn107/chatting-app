@@ -198,5 +198,47 @@ void main() {
 
       expect(find.byKey(const ValueKey('unread_badge_room-maya')), findsNothing);
     });
+
+    testWidgets('creates a new conversation via dialog without disposal errors', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const PulseChatApp());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('login_name_field')),
+        'Alex',
+      );
+      await tester.tap(find.byKey(const ValueKey('enter_chat_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('new_chat_fab')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('new_chat_name_field')),
+        'Jordan Ray',
+      );
+      await tester.tap(find.byKey(const ValueKey('new_chat_start_button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Jordan Ray'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Jordan Ray'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Jordan Ray'), findsOneWidget);
+    });
   });
 }

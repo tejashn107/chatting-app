@@ -237,39 +237,10 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   }
 
   Future<void> _showNewChatDialog() async {
-    final nameController = TextEditingController();
     final createdName = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('New Conversation'),
-          content: TextField(
-            controller: nameController,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Contact Name',
-              hintText: 'Enter name',
-            ),
-            onSubmitted: (value) =>
-                Navigator.of(dialogContext).pop(value.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(nameController.text.trim()),
-              child: const Text('Start'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _NewConversationDialog(),
     );
-    nameController.dispose();
 
     if (!mounted || createdName == null || createdName.isEmpty) return;
 
@@ -787,6 +758,57 @@ class _EmptySearchState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _NewConversationDialog extends StatefulWidget {
+  const _NewConversationDialog();
+
+  @override
+  State<_NewConversationDialog> createState() => _NewConversationDialogState();
+}
+
+class _NewConversationDialogState extends State<_NewConversationDialog> {
+  final TextEditingController _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(_nameController.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('New Conversation'),
+      content: TextField(
+        key: const ValueKey('new_chat_name_field'),
+        controller: _nameController,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        decoration: const InputDecoration(
+          labelText: 'Contact Name',
+          hintText: 'Enter name',
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('new_chat_start_button'),
+          onPressed: _submit,
+          child: const Text('Start'),
+        ),
+      ],
     );
   }
 }
