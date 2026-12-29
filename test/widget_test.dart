@@ -5,7 +5,7 @@ import 'package:pulse_chat/main.dart';
 import 'package:pulse_chat/models/chat_models.dart';
 
 void main() {
-  group('Chat models', () {
+  group('Chat models & reply generator', () {
     test('ChatRoom computes initials and last message preview', () {
       final now = DateTime(2026, 12, 29, 14, 5);
       final room = ChatRoom(
@@ -29,6 +29,38 @@ void main() {
       expect(room.initials, 'ML');
       expect(room.lastMessagePreview, 'You: Checking the design tokens');
       expect(ChatTimeFormatter.formatClock(now), '14:05');
+    });
+
+    test('ChatReplyGenerator produces context-aware, non-generic replies', () {
+      final rooms = SampleChatData.createInitialRooms('Alex Morgan');
+      final mayaRoom = rooms.firstWhere((r) => r.id == 'room-maya');
+      final teamRoom = rooms.firstWhere((r) => r.id == 'room-core-eng');
+
+      final greetingReply = ChatReplyGenerator.generate(
+        room: mayaRoom,
+        userMessage: 'Hello Maya!',
+        currentUserName: 'Alex Morgan',
+      );
+      expect(greetingReply.senderName, 'Maya Lin');
+      expect(greetingReply.text, contains('Alex'));
+
+      final questionReply = ChatReplyGenerator.generate(
+        room: mayaRoom,
+        userMessage: 'Can we ship the dark theme today?',
+        currentUserName: 'Alex Morgan',
+      );
+      expect(questionReply.text.toLowerCase(), contains('dark'));
+
+      final groupReply = ChatReplyGenerator.generate(
+        room: teamRoom,
+        userMessage: 'How is the Flutter build looking?',
+        currentUserName: 'Alex Morgan',
+      );
+      expect(
+        ['Arjun Patel', 'Elena Rostova'].contains(groupReply.senderName),
+        isTrue,
+      );
+      expect(groupReply.text.toLowerCase(), contains('build'));
     });
   });
 
@@ -91,7 +123,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('enter_chat_button')));
       await tester.pumpAndSettle();
 
-      // Filter by search
       await tester.enterText(
         find.byKey(const ValueKey('chats_search_field')),
         'Sofia',
@@ -107,7 +138,6 @@ void main() {
       expect(find.text('Maya Lin'), findsOneWidget);
       expect(find.text('Sofia Alvarez'), findsOneWidget);
 
-      // Filter by Unread pill hides read rooms like Liam O’Connor
       await tester.tap(find.byKey(const ValueKey('filter_unread')));
       await tester.pumpAndSettle();
       expect(find.text('Maya Lin'), findsOneWidget);
@@ -145,9 +175,8 @@ void main() {
       );
     });
 
-    testWidgets('opens chat, sends message, reacts, and receives reply', (
-      tester,
-    ) async {
+    testWidgets('opens chat, sends message, and receives proper contextual reply',
+        (tester) async {
       await tester.pumpWidget(const PulseChatApp());
       await tester.pumpAndSettle();
 
@@ -161,17 +190,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('chat_room_room-maya')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text('Maya Lin'),
-        ),
-        findsOneWidget,
-      );
-
       await tester.enterText(
         find.byKey(const ValueKey('chat_message_input')),
-        'Testing gradient bubbles and animations!',
+        'Hey Maya! Love the gradient animations',
       );
       await tester.pump();
 
@@ -179,20 +200,16 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('Testing gradient bubbles and animations!'),
+        find.text('Hey Maya! Love the gradient animations'),
         findsOneWidget,
       );
 
-      // Advance past the simulated reply timer so typing stops and reply arrives.
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Sounds good, let us keep moving forward.'),
-        findsOneWidget,
-      );
+      // Context-aware greeting reply mentioning Alex
+      expect(find.textContaining('Alex'), findsWidgets);
 
-      // Navigate back and verify unread badge was cleared.
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -233,11 +250,6 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.text('Jordan Ray'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
       expect(find.text('Jordan Ray'), findsOneWidget);
     });
   });

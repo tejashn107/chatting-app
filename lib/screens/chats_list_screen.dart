@@ -8,7 +8,8 @@ import 'login_screen.dart';
 enum _ChatsFilter { all, unread, online }
 
 /// WhatsApp-inspired, Instagram-styled conversations screen with animated
-/// story rings, filter pills, search, Hero avatars, and gradient unread badges.
+/// story rings, user status notes, filter pills, search, Hero avatars,
+/// conversation pin/read/delete actions, and gradient unread badges.
 class ChatsListScreen extends StatefulWidget {
   const ChatsListScreen({
     super.key,
@@ -28,6 +29,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   final TextEditingController _searchController = TextEditingController();
   late List<ChatRoom> _rooms;
   String _searchQuery = '';
+  String _myStoryNote = 'Available on Pulse Chat ✨';
   _ChatsFilter _activeFilter = _ChatsFilter.all;
   late final AnimationController _listAnimController;
 
@@ -54,6 +56,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
 
   void _sortRoomsByActivity() {
     _rooms.sort((a, b) {
+      if (a.isPinned != b.isPinned) {
+        return a.isPinned ? -1 : 1;
+      }
       final aTime = a.lastActivity;
       final bTime = b.lastActivity;
       if (aTime == null && bTime == null) return a.name.compareTo(b.name);
@@ -86,6 +91,21 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     return _rooms.fold<int>(0, (sum, room) => sum + room.unreadCount);
   }
 
+  String get _userInitials {
+    final parts = widget.currentUserName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'ME';
+    if (parts.length == 1) {
+      return parts.first
+          .substring(0, parts.first.length >= 2 ? 2 : 1)
+          .toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   void _updateRoom(ChatRoom updatedRoom) {
     if (!mounted) return;
     setState(() {
@@ -96,6 +116,15 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         _rooms.add(updatedRoom);
       }
       _sortRoomsByActivity();
+    });
+  }
+
+  void _markAllRead() {
+    setState(() {
+      _rooms = _rooms
+          .map((room) =>
+              room.unreadCount > 0 ? room.copyWith(unreadCount: 0) : room)
+          .toList();
     });
   }
 
@@ -115,6 +144,25 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _editMyNote() async {
+    final updatedNote = await showDialog<String>(
+      context: context,
+      builder: (_) => _TextInputDialog(
+        title: 'Your Status Note',
+        label: 'Status Note',
+        hint: 'What are you up to?',
+        confirmLabel: 'Save',
+        initialValue: _myStoryNote,
+        fieldKey: const ValueKey('my_note_field'),
+        confirmKey: const ValueKey('my_note_save_button'),
+      ),
+    );
+    if (!mounted || updatedNote == null || updatedNote.isEmpty) return;
+    setState(() {
+      _myStoryNote = updatedNote;
+    });
   }
 
   void _openStoryPreview(ChatRoom room) {
@@ -236,16 +284,92 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     );
   }
 
+  Future<void> _showRoomOptions(ChatRoom room) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: Icon(
+                    room.isPinned
+                        ? Icons.push_pin_outlined
+                        : Icons.push_pin_rounded,
+                  ),
+                  title: Text(
+                    room.isPinned ? 'Unpin conversation' : 'Pin to top',
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _updateRoom(room.copyWith(isPinned: !room.isPinned));
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    room.unreadCount > 0
+                        ? Icons.mark_chat_read_rounded
+                        : Icons.mark_chat_unread_rounded,
+                  ),
+                  title: Text(
+                    room.unreadCount > 0 ? 'Mark as read' : 'Mark as unread',
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _updateRoom(
+                      room.copyWith(
+                        unreadCount: room.unreadCount > 0 ? 0 : 1,
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: colorScheme.error,
+                  ),
+                  title: Text(
+                    'Delete conversation',
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    setState(() {
+                      _rooms.removeWhere((r) => r.id == room.id);
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showNewChatDialog() async {
     final createdName = await showDialog<String>(
       context: context,
-      builder: (_) => const _NewConversationDialog(),
+      builder: (_) => const _TextInputDialog(
+        title: 'New Conversation',
+        label: 'Contact Name',
+        hint: 'Enter name',
+        confirmLabel: 'Start',
+        fieldKey: ValueKey('new_chat_name_field'),
+        confirmKey: ValueKey('new_chat_start_button'),
+      ),
     );
 
     if (!mounted || createdName == null || createdName.isEmpty) return;
 
+    final now = DateTime.now();
     final newRoom = ChatRoom(
-      id: 'room-${DateTime.now().microsecondsSinceEpoch}',
+      id: 'room-${now.microsecondsSinceEpoch}',
       name: createdName,
       subtitle: 'Direct message',
       avatarColorSeed: PulsePalette.magentaPink,
@@ -257,6 +381,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       isOnline: true,
       unreadCount: 0,
       storyNote: 'Just joined Pulse Chat!',
+      updatedAt: now,
       messages: const [],
     );
     _updateRoom(newRoom);
@@ -328,6 +453,16 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           ],
         ),
         actions: [
+          if (totalUnread > 0)
+            IconButton(
+              key: const ValueKey('mark_all_read_button'),
+              tooltip: 'Mark all read',
+              onPressed: _markAllRead,
+              icon: const Icon(
+                Icons.done_all_rounded,
+                color: PulsePalette.onlineCyan,
+              ),
+            ),
           const ThemeToggleIconButton(),
           IconButton(
             key: const ValueKey('logout_button'),
@@ -345,17 +480,77 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           children: [
             // Instagram-style horizontal Stories / Status bar
             SizedBox(
-              height: 98,
+              height: 100,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,
                 ),
-                itemCount: _rooms.length,
+                itemCount: _rooms.length + 1,
                 separatorBuilder: (_, _) => const SizedBox(width: 14),
                 itemBuilder: (context, index) {
-                  final room = _rooms[index];
+                  if (index == 0) {
+                    return InkWell(
+                      key: const ValueKey('my_story_ring'),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: _editMyNote,
+                      child: SizedBox(
+                        width: 66,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                StoryRingAvatar(
+                                  initials: _userInitials,
+                                  gradientColors: const [
+                                    PulsePalette.sunsetAmber,
+                                    PulsePalette.magentaPink,
+                                  ],
+                                  radius: 24,
+                                  showRing: true,
+                                ),
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      gradient: PulsePalette.buttonGradient,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: colorScheme.surface,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.edit_rounded,
+                                      size: 11,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Your Note',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  final room = _rooms[index - 1];
                   final firstName = room.name.split(' ').first;
                   return InkWell(
                     key: ValueKey('story_ring_${room.id}'),
@@ -422,7 +617,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
                 ),
               ),
             ),
-            // Animated WhatsApp-style filter chips
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: Row(
@@ -502,6 +696,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
                             child: _ConversationTile(
                               room: room,
                               onTap: () => _openRoom(room),
+                              onLongPress: () => _showRoomOptions(room),
                             ),
                           ),
                         );
@@ -582,10 +777,12 @@ class _ConversationTile extends StatelessWidget {
   const _ConversationTile({
     required this.room,
     required this.onTap,
+    required this.onLongPress,
   });
 
   final ChatRoom room;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -600,6 +797,7 @@ class _ConversationTile extends StatelessWidget {
     return ListTile(
       key: ValueKey('chat_room_${room.id}'),
       onTap: onTap,
+      onLongPress: onLongPress,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
       leading: StoryRingAvatar(
         initials: room.initials,
@@ -611,6 +809,14 @@ class _ConversationTile extends StatelessWidget {
       ),
       title: Row(
         children: [
+          if (room.isPinned) ...[
+            Icon(
+              Icons.push_pin_rounded,
+              size: 14,
+              color: PulsePalette.magentaPink,
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
             child: Text(
               room.name,
@@ -640,7 +846,7 @@ class _ConversationTile extends StatelessWidget {
         child: Row(
           children: [
             if (lastMessage != null && lastMessage.isMe) ...[
-              Icon(
+              const Icon(
                 Icons.done_all_rounded,
                 size: 16,
                 color: PulsePalette.onlineCyan,
@@ -719,7 +925,7 @@ class _EmptySearchState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: PulsePalette.brandGradient,
                 shape: BoxShape.circle,
               ),
@@ -762,39 +968,61 @@ class _EmptySearchState extends StatelessWidget {
   }
 }
 
-class _NewConversationDialog extends StatefulWidget {
-  const _NewConversationDialog();
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
+    required this.title,
+    required this.label,
+    required this.hint,
+    required this.confirmLabel,
+    this.initialValue = '',
+    this.fieldKey,
+    this.confirmKey,
+  });
+
+  final String title;
+  final String label;
+  final String hint;
+  final String confirmLabel;
+  final String initialValue;
+  final Key? fieldKey;
+  final Key? confirmKey;
 
   @override
-  State<_NewConversationDialog> createState() => _NewConversationDialogState();
+  State<_TextInputDialog> createState() => _TextInputDialogState();
 }
 
-class _NewConversationDialogState extends State<_NewConversationDialog> {
-  final TextEditingController _nameController = TextEditingController();
+class _TextInputDialogState extends State<_TextInputDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   void _submit() {
-    Navigator.of(context).pop(_nameController.text.trim());
+    Navigator.of(context).pop(_controller.text.trim());
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('New Conversation'),
+      title: Text(widget.title),
       content: TextField(
-        key: const ValueKey('new_chat_name_field'),
-        controller: _nameController,
+        key: widget.fieldKey,
+        controller: _controller,
         autofocus: true,
-        textCapitalization: TextCapitalization.words,
+        textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(
-          labelText: 'Contact Name',
-          hintText: 'Enter name',
+        decoration: InputDecoration(
+          labelText: widget.label,
+          hintText: widget.hint,
         ),
         onSubmitted: (_) => _submit(),
       ),
@@ -804,9 +1032,9 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          key: const ValueKey('new_chat_start_button'),
+          key: widget.confirmKey,
           onPressed: _submit,
-          child: const Text('Start'),
+          child: Text(widget.confirmLabel),
         ),
       ],
     );

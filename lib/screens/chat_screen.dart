@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../main.dart';
 import '../models/chat_models.dart';
 
 /// Vibrant WhatsApp-styled, Instagram-colored conversation screen featuring
-/// gradient message bubbles, Hero avatar transitions, interactive emoji
-/// reactions, an animated typing indicator, custom chat wallpaper, keyboard
-/// handling, and automatic scrolling.
+/// context-aware replies, swipe/quote replies, gradient message bubbles,
+/// Hero avatar transitions, interactive emoji reactions, an animated typing
+/// indicator, custom chat wallpaper, keyboard handling, and auto-scroll.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
@@ -39,14 +40,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _isPeerTyping = false;
   bool _showScrollToBottom = false;
   bool _showQuickEmojiBar = false;
+  ChatMessage? _replyingTo;
   final Set<String> _animatedMessageIds = <String>{};
-
-  static const List<String> _simulatedReplies = [
-    'Got it — thanks for the update!',
-    'Sounds good, let us keep moving forward.',
-    'Nice! I just checked that on my end too.',
-    'Perfect, appreciate the quick follow-up.',
-  ];
 
   static const List<String> _quickEmojis = [
     '❤️',
@@ -130,10 +125,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  void _setReplyTarget(ChatMessage message) {
+    setState(() {
+      _replyingTo = message;
+    });
+    _inputFocusNode.requestFocus();
+  }
+
+  void _clearReplyTarget() {
+    if (_replyingTo == null) return;
+    setState(() {
+      _replyingTo = null;
+    });
+  }
+
   void _sendMessage() {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
 
+    final quoted = _replyingTo;
     final outgoing = ChatMessage(
       id: 'msg-${DateTime.now().microsecondsSinceEpoch}',
       senderId: 'me',
@@ -141,12 +151,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       text: text,
       timestamp: DateTime.now(),
       isMe: true,
+      replyToSender: quoted?.isMe == true ? 'You' : quoted?.senderName,
+      replyToText: quoted?.text,
     );
 
     _messageController.clear();
+    _replyingTo = null;
     _animatedMessageIds.add(outgoing.id);
     _appendMessage(outgoing);
-    _scheduleSimulatedReply();
+    _scheduleContextualReply(userText: text, quotedMessage: quoted);
   }
 
   void _appendMessage(ChatMessage message, {bool stopTyping = false}) {
@@ -154,6 +167,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final updatedRoom = _room.copyWith(
       messages: updatedMessages,
       unreadCount: 0,
+      updatedAt: message.timestamp,
     );
 
     setState(() {
@@ -166,7 +180,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _scrollToBottom();
   }
 
-  void _scheduleSimulatedReply() {
+  void _scheduleContextualReply({
+    required String userText,
+    ChatMessage? quotedMessage,
+  }) {
     _replyTimer?.cancel();
     setState(() {
       _isPeerTyping = true;
@@ -175,13 +192,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     _replyTimer = Timer(widget.replyDelay, () {
       if (!mounted) return;
-      final replyText =
-          _simulatedReplies[_room.messages.length % _simulatedReplies.length];
+      final generated = ChatReplyGenerator.generate(
+        room: _room,
+        userMessage: userText,
+        currentUserName: widget.currentUserName,
+        quotedMessage: quotedMessage,
+      );
       final reply = ChatMessage(
         id: 'reply-${DateTime.now().microsecondsSinceEpoch}',
-        senderId: _room.id,
-        senderName: _room.name,
-        text: replyText,
+        senderId: generated.senderId,
+        senderName: generated.senderName,
+        text: generated.text,
         timestamp: DateTime.now(),
         isMe: false,
       );
@@ -206,61 +227,114 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     widget.onRoomUpdated?.call(updatedRoom);
   }
 
-  Future<void> _showReactionPicker(ChatMessage message) async {
+  void _deleteMessage(ChatMessage target) {
+    final updatedMessages =
+        _room.messages.where((msg) => msg.id != target.id).toList();
+    final updatedRoom = _room.copyWith(messages: updatedMessages);
+    setState(() {
+      _room = updatedRoom;
+      if (_replyingTo?.id == target.id) {
+        _replyingTo = null;
+      }
+    });
+    widget.onRoomUpdated?.call(updatedRoom);
+  }
+
+  Future<void> _showMessageActions(ChatMessage message) async {
     const reactions = ['❤️', '🔥', '😂', '😮', '👏'];
-    final chosen = await showDialog<String>(
+    await showModalBottomSheet<void>(
       context: context,
-      barrierColor: Colors.black26,
-      builder: (dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-        return Center(
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: [
-                  BoxShadow(
-                    color: PulsePalette.magentaPink.withValues(alpha: 0.25),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colorScheme = theme.colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: reactions.map((emoji) {
-                  final isSelected = message.reaction == emoji;
-                  return InkWell(
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(999),
-                    onTap: () => Navigator.of(dialogContext).pop(emoji),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? PulsePalette.magentaPink.withValues(alpha: 0.2)
-                            : null,
-                        shape: BoxShape.circle,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: reactions.map((emoji) {
+                      final isSelected = message.reaction == emoji;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          _toggleReaction(message, emoji);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? PulsePalette.magentaPink.withValues(alpha: 0.2)
+                                : null,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            emoji,
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const Icon(Icons.reply_rounded),
+                  title: const Text('Reply'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _setReplyTarget(message);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.copy_rounded),
+                  title: const Text('Copy message'),
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await Clipboard.setData(ClipboardData(text: message.text));
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Message copied to clipboard'),
+                        behavior: SnackBarBehavior.floating,
+                        duration: Duration(seconds: 2),
                       ),
-                      child: Text(
-                        emoji,
-                        style: const TextStyle(fontSize: 22),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: colorScheme.error,
+                  ),
+                  title: Text(
+                    'Delete message',
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _deleteMessage(message);
+                  },
+                ),
+              ],
             ),
           ),
         );
       },
     );
-
-    if (chosen != null && mounted) {
-      _toggleReaction(message, chosen);
-    }
   }
 
   void _insertQuickEmoji(String emoji) {
@@ -420,15 +494,35 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                       _DateSeparator(
                                         timestamp: message.timestamp,
                                       ),
-                                    _AnimatedMessageBubble(
-                                      key: ValueKey('bubble_${message.id}'),
-                                      message: message,
-                                      accentColors: _room.gradientColors,
-                                      animateEntrance: animateEntrance,
-                                      onLongPress: () =>
-                                          _showReactionPicker(message),
-                                      onDoubleTap: () =>
-                                          _toggleReaction(message, '❤️'),
+                                    Dismissible(
+                                      key: ValueKey('swipe_${message.id}'),
+                                      direction: DismissDirection.startToEnd,
+                                      confirmDismiss: (_) async {
+                                        _setReplyTarget(message);
+                                        return false;
+                                      },
+                                      background: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            left: 16,
+                                          ),
+                                          child: Icon(
+                                            Icons.reply_rounded,
+                                            color: PulsePalette.magentaPink,
+                                          ),
+                                        ),
+                                      ),
+                                      child: _AnimatedMessageBubble(
+                                        key: ValueKey('bubble_${message.id}'),
+                                        message: message,
+                                        accentColors: _room.gradientColors,
+                                        animateEntrance: animateEntrance,
+                                        onLongPress: () =>
+                                            _showMessageActions(message),
+                                        onDoubleTap: () =>
+                                            _toggleReaction(message, '❤️'),
+                                      ),
                                     ),
                                   ],
                                 );
@@ -459,6 +553,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                child: _replyingTo != null
+                    ? _ReplyPreviewBanner(
+                        key: const ValueKey('reply_quote_banner'),
+                        message: _replyingTo!,
+                        onCancel: _clearReplyTarget,
+                      )
+                    : const SizedBox.shrink(),
               ),
               AnimatedSize(
                 duration: const Duration(milliseconds: 200),
@@ -513,6 +618,79 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 onSend: _sendMessage,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReplyPreviewBanner extends StatelessWidget {
+  const _ReplyPreviewBanner({
+    super.key,
+    required this.message,
+    required this.onCancel,
+  });
+
+  final ChatMessage message;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final senderLabel = message.isMe ? 'You' : message.senderName;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 36,
+            decoration: BoxDecoration(
+              gradient: PulsePalette.buttonGradient,
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Replying to $senderLabel',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: PulsePalette.magentaPink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  message.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('cancel_reply_button'),
+            tooltip: 'Cancel reply',
+            onPressed: onCancel,
+            icon: const Icon(Icons.close_rounded, size: 18),
           ),
         ],
       ),
@@ -772,6 +950,55 @@ class _MessageBubbleContent extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
+                      ],
+                      if (message.hasReplyQuote) ...[
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isMe
+                                ? Colors.white.withValues(alpha: 0.16)
+                                : colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border(
+                              left: BorderSide(
+                                color: isMe
+                                    ? Colors.white
+                                    : PulsePalette.magentaPink,
+                                width: 3,
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                message.replyToSender ?? 'Reply',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: isMe
+                                      ? Colors.white
+                                      : PulsePalette.magentaPink,
+                                ),
+                              ),
+                              Text(
+                                message.replyToText!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isMe
+                                      ? Colors.white.withValues(alpha: 0.88)
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                       Text(
                         message.text,

@@ -12,6 +12,8 @@ class ChatMessage {
     required this.isMe,
     this.isRead = true,
     this.reaction,
+    this.replyToSender,
+    this.replyToText,
   });
 
   final String id;
@@ -22,6 +24,11 @@ class ChatMessage {
   final bool isMe;
   final bool isRead;
   final String? reaction;
+  final String? replyToSender;
+  final String? replyToText;
+
+  bool get hasReplyQuote =>
+      replyToText != null && replyToText!.trim().isNotEmpty;
 
   ChatMessage copyWith({
     String? id,
@@ -33,6 +40,8 @@ class ChatMessage {
     bool? isRead,
     String? reaction,
     bool clearReaction = false,
+    String? replyToSender,
+    String? replyToText,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -43,6 +52,8 @@ class ChatMessage {
       isMe: isMe ?? this.isMe,
       isRead: isRead ?? this.isRead,
       reaction: clearReaction ? null : (reaction ?? this.reaction),
+      replyToSender: replyToSender ?? this.replyToSender,
+      replyToText: replyToText ?? this.replyToText,
     );
   }
 }
@@ -62,8 +73,10 @@ class ChatRoom {
       Color(0xFF8134AF),
     ],
     this.isOnline = false,
+    this.isPinned = false,
     this.unreadCount = 0,
     this.storyNote,
+    this.updatedAt,
   });
 
   final String id;
@@ -73,8 +86,10 @@ class ChatRoom {
   final List<Color> gradientColors;
   final List<ChatMessage> messages;
   final bool isOnline;
+  final bool isPinned;
   final int unreadCount;
   final String? storyNote;
+  final DateTime? updatedAt;
 
   /// Derives up to two uppercase initials from [name].
   String get initials {
@@ -102,8 +117,8 @@ class ChatRoom {
     return latest.isMe ? 'You: ${latest.text}' : latest.text;
   }
 
-  /// Returns the timestamp of the latest message, or null if empty.
-  DateTime? get lastActivity => lastMessage?.timestamp;
+  /// Returns the timestamp of the latest message or room update.
+  DateTime? get lastActivity => lastMessage?.timestamp ?? updatedAt;
 
   ChatRoom copyWith({
     String? id,
@@ -113,8 +128,10 @@ class ChatRoom {
     List<Color>? gradientColors,
     List<ChatMessage>? messages,
     bool? isOnline,
+    bool? isPinned,
     int? unreadCount,
     String? storyNote,
+    DateTime? updatedAt,
   }) {
     return ChatRoom(
       id: id ?? this.id,
@@ -124,9 +141,285 @@ class ChatRoom {
       gradientColors: gradientColors ?? this.gradientColors,
       messages: messages ?? this.messages,
       isOnline: isOnline ?? this.isOnline,
+      isPinned: isPinned ?? this.isPinned,
       unreadCount: unreadCount ?? this.unreadCount,
       storyNote: storyNote ?? this.storyNote,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
+  }
+}
+
+/// Represents a context-aware reply generated for a conversation.
+@immutable
+class GeneratedReply {
+  const GeneratedReply({
+    required this.senderId,
+    required this.senderName,
+    required this.text,
+  });
+
+  final String senderId;
+  final String senderName;
+  final String text;
+}
+
+/// Produces natural, context-aware conversational replies tailored to
+/// the user's message, quoted context, and contact persona.
+class ChatReplyGenerator {
+  const ChatReplyGenerator._();
+
+  static GeneratedReply generate({
+    required ChatRoom room,
+    required String userMessage,
+    required String currentUserName,
+    ChatMessage? quotedMessage,
+  }) {
+    final firstName = currentUserName.trim().split(RegExp(r'\s+')).first;
+    final contactFirst = room.name.trim().split(RegExp(r'\s+')).first;
+    final lower = userMessage.trim().toLowerCase();
+
+    final sender = _resolveSender(room);
+    final recentReplies = room.messages
+        .where((m) => !m.isMe)
+        .map((m) => m.text)
+        .toList();
+
+    String choose(List<String> candidates) {
+      for (final option in candidates) {
+        if (!recentReplies.contains(option)) return option;
+      }
+      return candidates[room.messages.length % candidates.length];
+    }
+
+    String buildReplyBody() {
+      // 1. Greetings
+      if (_matchesAny(lower, [
+        'hi',
+        'hello',
+        'hey',
+        'heyy',
+        'good morning',
+        'good afternoon',
+        'good evening',
+        'gm',
+        'hola',
+        'namaste',
+      ])) {
+        return choose([
+          'Hey $firstName! Good to hear from you — how is your day going?',
+          'Hi $firstName! Ready whenever you want to chat or review updates.',
+          'Hey there $firstName! What are we working on right now?',
+        ]);
+      }
+
+      // 2. How are you / small talk
+      if (_matchesAny(lower, [
+        'how are you',
+        'how r u',
+        'hows it going',
+        "how's it going",
+        'whats up',
+        "what's up",
+        'how doing',
+      ])) {
+        return choose([
+          'Doing great, $firstName! Just wrapping up a few updates here — how about you?',
+          'All good on my side! Feeling energized today. What are you up to?',
+        ]);
+      }
+
+      // 3. Thanks / appreciation
+      if (_matchesAny(lower, [
+        'thank',
+        'thanks',
+        'thx',
+        'appreciate',
+      ])) {
+        return choose([
+          'Anytime, $firstName! Glad I could help — ping me if anything else comes up.',
+          'You are very welcome, $firstName! Always happy to team up.',
+        ]);
+      }
+
+      // 4. Goodbyes
+      if (_matchesAny(lower, [
+        'bye',
+        'goodbye',
+        'good night',
+        'gn',
+        'see you',
+        'cya',
+        'talk later',
+      ])) {
+        return choose([
+          'Talk soon, $firstName! Have an awesome rest of your day.',
+          'Catch you later, $firstName! Drop a message anytime.',
+        ]);
+      }
+
+      // 5. Design / UI / Colors / Animations
+      if (_matchesAny(lower, [
+        'color',
+        'colour',
+        'theme',
+        'dark',
+        'light',
+        'gradient',
+        'instagram',
+        'whatsapp',
+        'animation',
+        'anim',
+        'ui',
+        'design',
+        'look',
+        'style',
+      ])) {
+        return choose([
+          'Love how vibrant the coral-magenta-violet palette looks! Dark mode makes those gradients really pop.',
+          'The transitions and gradient bubbles feel super snappy now — want to tweak anything else in the UI?',
+        ]);
+      }
+
+      // 6. Code / Flutter / Tests / GitHub
+      if (_matchesAny(lower, [
+        'flutter',
+        'dart',
+        'test',
+        'bug',
+        'error',
+        'fix',
+        'build',
+        'github',
+        'push',
+        'repo',
+        'code',
+        'app',
+        'work',
+      ])) {
+        return choose([
+          'Just checked the latest build — widget tests and static analysis are green, and everything runs cleanly!',
+          'Nice! Keep pushing updates to the repo and let me know which screen you want reviewed next.',
+        ]);
+      }
+
+      // 7. Schedule / meetings / time
+      if (_matchesAny(lower, [
+        'meet',
+        'meeting',
+        'call',
+        'standup',
+        'schedule',
+        'what time',
+        'tomorrow',
+      ])) {
+        return choose([
+          'Let us sync at 4:30 PM today — does that slot work for you, $firstName?',
+          'I am free right after standup! Want me to send over the quick agenda?',
+        ]);
+      }
+
+      // 8. Questions
+      if (lower.endsWith('?') ||
+          RegExp(r'^(can|could|will|would|do|did|is|are|what|why|how|where|who)\b')
+              .hasMatch(lower)) {
+        final topic = _extractTopic(userMessage);
+        return choose([
+          'Good question about "$topic" — yes, that looks ready to go from my end, $firstName!',
+          'On "$topic", I would say let us move forward with the cleaner approach and verify it right away.',
+          'Here is my take on "$topic": everything aligns well with what we planned.',
+        ]);
+      }
+
+      // 9. Short positive / emoji responses
+      if (_matchesAny(lower, [
+        'ok',
+        'okay',
+        'sure',
+        'yes',
+        'yeah',
+        'yep',
+        'cool',
+        'nice',
+        'awesome',
+        'great',
+        'perfect',
+        'love',
+        'super',
+        'done',
+      ])) {
+        return choose([
+          'Awesome, $firstName! Keep me posted if anything changes.',
+          'Perfect — glad we are aligned on that, $firstName!',
+        ]);
+      }
+
+      // 10. Contextual general reply referencing topic + persona
+      final topic = _extractTopic(userMessage);
+      if (room.id == 'room-maya') {
+        return choose([
+          'Makes total sense about "$topic"! I can reflect that in the next design pass.',
+          'Got your note on "$topic", $firstName — looks super promising!',
+        ]);
+      }
+      if (room.id == 'room-core-eng') {
+        return choose([
+          'Noted on "$topic" — we will include that in the next team sync.',
+          'Thanks for flagging "$topic", $firstName! Tracking it with the core team now.',
+        ]);
+      }
+      return choose([
+        'Got it about "$topic", $firstName! What is our next step from here?',
+        'Thanks for sharing "$topic" — $contactFirst here, I am right on it!',
+        'Sounds solid on "$topic", $firstName. Let me know once you want to test it together.',
+      ]);
+    }
+
+    var replyText = buildReplyBody();
+    if (quotedMessage != null && !replyText.contains(quotedMessage.text)) {
+      final quoteSnippet = _shorten(quotedMessage.text, maxLength: 32);
+      replyText = 'Re: "$quoteSnippet" — $replyText';
+    }
+
+    return GeneratedReply(
+      senderId: sender.$1,
+      senderName: sender.$2,
+      text: replyText,
+    );
+  }
+
+  static (String, String) _resolveSender(ChatRoom room) {
+    if (room.id == 'room-core-eng') {
+      const members = [
+        ('arjun', 'Arjun Patel'),
+        ('elena', 'Elena Rostova'),
+      ];
+      return members[room.messages.length % members.length];
+    }
+    return (room.id, room.name);
+  }
+
+  static bool _matchesAny(String input, List<String> keywords) {
+    for (final keyword in keywords) {
+      if (keyword.contains(' ')) {
+        if (input.contains(keyword)) return true;
+      } else {
+        if (RegExp('\\b${RegExp.escape(keyword)}\\b').hasMatch(input)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  static String _extractTopic(String raw) {
+    final cleaned = raw.trim().replaceAll(RegExp(r'[?!.]+$'), '');
+    return _shorten(cleaned, maxLength: 34);
+  }
+
+  static String _shorten(String text, {int maxLength = 34}) {
+    final collapsed = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (collapsed.length <= maxLength) return collapsed;
+    return '${collapsed.substring(0, maxLength - 1).trimRight()}…';
   }
 }
 
