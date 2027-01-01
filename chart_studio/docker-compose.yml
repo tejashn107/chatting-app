@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: prismchart_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prismchart
+      POSTGRES_PASSWORD: prismchart_secret
+      POSTGRES_DB: prismchart
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./server/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+
+volumes:
+  pgdata:
