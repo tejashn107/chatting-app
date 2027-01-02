@@ -914,7 +914,12 @@ class _MessageBubbleContent extends StatelessWidget {
                   maxWidth: MediaQuery.sizeOf(context).width * 0.76,
                 ),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    10,
+                    14,
+                    hasReaction ? 14 : 8,
+                  ),
                   decoration: BoxDecoration(
                     gradient: isMe ? PulsePalette.bubbleGradient : null,
                     color: isMe ? null : colorScheme.surfaceContainerHigh,

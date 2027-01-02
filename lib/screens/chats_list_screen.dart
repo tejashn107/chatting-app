@@ -204,9 +204,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
                       children: [
                         StoryRingAvatar(
                           initials: room.initials,
-                          gradientColors: const [Colors.white, Colors.white70],
+                          gradientColors: room.gradientColors,
                           radius: 20,
-                          showRing: false,
+                          showRing: true,
                         ),
                         const SizedBox(width: 12),
                         Expanded(

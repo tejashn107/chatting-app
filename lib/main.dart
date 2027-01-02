@@ -271,7 +271,23 @@ class _PulseChatAppState extends State<PulseChatApp> {
       colorScheme: colorScheme,
     );
 
+    final textThemeWithFallback = baseTheme.textTheme.apply(
+      fontFamilyFallback: const [
+        'Segoe UI Emoji',
+        'Apple Color Emoji',
+        'Noto Color Emoji',
+      ],
+    );
+
     return baseTheme.copyWith(
+      textTheme: textThemeWithFallback,
+      primaryTextTheme: baseTheme.primaryTextTheme.apply(
+        fontFamilyFallback: const [
+          'Segoe UI Emoji',
+          'Apple Color Emoji',
+          'Noto Color Emoji',
+        ],
+      ),
       scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
         centerTitle: false,
