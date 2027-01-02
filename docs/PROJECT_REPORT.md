@@ -1,6 +1,6 @@
 # Pulse Chat – A Chatting Application using Flutter
 
-**Srishyla Education Trust ® — GM UNIVERSITY**
+**Srishyla Education Trust (R) — GM UNIVERSITY**
 *(Established under the Karnataka State Act No. 19 of 2023)*
 Post Box no-4, PB Road, Davangere-577006
 **FACULTY OF ENGINEERING AND TECHNOLOGY**
@@ -31,7 +31,7 @@ Post Box no-4, PB Road, Davangere-577006
 
 Chatting applications must render new messages immediately, keep prior conversations accessible, and adapt cleanly across mobile and wide-screen viewports. **Pulse Chat** is a cross-platform chatting application built with **Flutter** and **Material 3** (`useMaterial3: true`) from a single Dart codebase targeting Android, Windows desktop, and the web.
 
-The application features display-name login validation, a searchable and filterable conversation list (`All`, `Unread`, `Online`), Instagram-inspired gradient story rings with editable status notes (`Your Note`), swipe-to-reply and quoted replies, interactive emoji reactions (`❤️`, `🔥`, `😂`, `😮`, `👏`), message copy/delete actions, conversation pinning, keyboard inset auto-scrolling, light and dark themes, and a context-aware conversational reply engine (`ChatReplyGenerator`) with typing indicators.
+The application provides display-name login with form validation, a searchable and filterable conversation list (*All*, *Unread*, and *Online*), gradient story rings with editable status notes (*Your Note*), unread message badges, direct and group chats, swipe-to-reply and quoted replies, interactive message reactions (Heart, Fire, Laugh, Surprised, and Clap), message copy and delete actions, conversation pinning, keyboard inset handling, and automatic scrolling. It supports both Light and Dark themes, along with a context-aware conversational reply generator (`ChatReplyGenerator`) and an animated typing indicator.
 
 This report also documents core topics learnt in class: installing Flutter (`flutter doctor`), running the default counter app, composing widgets, customizing messages, colours, images, and shapes, and managing source history with Git and GitHub. All 8 automated unit and widget tests pass (`flutter test`), static analysis reports zero issues (`flutter analyze`), the web bundle compiles (`flutter build web`), and the source code is published on GitHub.
 
@@ -42,11 +42,11 @@ This report also documents core topics learnt in class: installing Flutter (`flu
 ## 1. Introduction
 
 ### 1.1 Background
-Chatting is one of the most common everyday uses of mobile and web devices. Although a chat screen looks simple, it coordinates several engineering pieces: scrollable message lists, keyboard-aware text input, state updates, theming, search/filtering, and responsive layouts. Flutter allows all of these screens to be built from a single Dart codebase for Android, desktop, and web browsers.
+Chatting is one of the most common everyday uses of mobile and web devices. Although a messaging interface looks simple, it coordinates several engineering pieces: scrollable message lists, keyboard-aware text input, state updates, theming, search and filtering, and responsive layouts. Flutter allows all of these screens to be built from a single Dart codebase for Android, desktop, and web browsers.
 
 ### 1.2 Scope of the Project
 - Runs from a single Flutter codebase across mobile, Windows desktop, and web browsers (`flutter build web`).
-- Supports direct messages and group conversations with text, emojis, story notes, quote replies, and reactions.
+- Supports direct messages and group conversations with text, reactions, story notes, and quote replies.
 - Includes a client-side context-aware reply engine (`ChatReplyGenerator`) with simulated typing indicators so the web and desktop builds are immediately interactive offline.
 
 ---
@@ -56,7 +56,7 @@ Chatting is one of the most common everyday uses of mobile and web devices. Alth
 The objective was to design and implement a complete Flutter chatting application, verify it with automated tests, publish it to GitHub, and document the implementation with screenshots:
 - Build modular screens with Flutter Material 3 widgets and smooth animations.
 - Support sending, quoting, reacting to, copying, and deleting messages in direct and group chats.
-- Support live search, unread badges, story previews, and light/dark theme switching.
+- Support live search, unread badges, story previews, and Light/Dark theme switching.
 - Keep the complete source code, screenshots, and revision history on GitHub.
 
 ---
@@ -145,7 +145,7 @@ git push origin main
 ### 5.2 Key Features
 - **Login & Navigation:** Display name validation with `PulsePageRoute` slide-and-fade transitions.
 - **Chats List:** Stories strip with `Your Note` editor, `All` / `Unread` / `Online` filter pills, live search, pin/mark-read/delete bottom sheet, and new conversation dialog.
-- **Chat Thread:** Custom-painted geometric wallpaper, gradient outgoing bubbles, double-tap `❤️` reaction, long-press reaction/reply/copy/delete sheet, swipe-to-reply, quick emoji tray, and keyboard-aware auto-scroll.
+- **Chat Thread:** Custom-painted geometric wallpaper, gradient outgoing bubbles, double-tap Heart reaction, long-press reaction/reply/copy/delete sheet, swipe-to-reply, quick reaction tray, and keyboard-aware auto-scroll.
 - **Themes:** Seamless Light and Dark mode switching via `PulseThemeScope`.
 
 ### 5.3 Code Highlight (`lib/screens/chats_list_screen.dart`)
@@ -173,7 +173,7 @@ Container(
 
 ## 6. Results
 
-### 6.1 Screenshots
+### 6.1 Screenshots & Live Web Website
 
 #### Login & Live Web Browser
 | Login (Light) | Login (Dark) | Live Flutter Web (`build/web` in Chrome) |
@@ -230,5 +230,5 @@ Container(
 
 ## 9. Project Links
 - **GitHub Source Code:** https://github.com/tejashn107/chatting-app
-- **Flutter Web Build Directory:** [build/web](file:///d:/chatting/build/web/index.html) (`flutter build web`)
+- **Flutter Web Build Output:** [build/web](file:///d:/chatting/build/web/index.html) (`flutter build web`)
 - **Printable Project Report PDF:** [Pulse_Chat_Report_Tejas_HN.pdf](Pulse_Chat_Report_Tejas_HN.pdf)

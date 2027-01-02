@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Pulse Chat – Project Report | Tejas H N (U25E01CS156)</title>
+<title>Pulse Chat - Project Report | Tejas H N (U25E01CS156)</title>
 <style>
   @page {
     size: A4;
@@ -15,7 +15,7 @@
     font-family: "Georgia", "Times New Roman", serif;
     color: #111827;
     font-size: 10.5pt;
-    line-height: 1.48;
+    line-height: 1.5;
     margin: 0;
     padding: 0;
   }
@@ -25,29 +25,34 @@
   }
   .running-header {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
     font-family: "Georgia", serif;
-    font-size: 9.5pt;
-    font-weight: bold;
+    font-size: 9pt;
+    color: #4b5563;
     border-bottom: 1.2px solid #111827;
-    padding-bottom: 3px;
+    padding-bottom: 4px;
     margin-bottom: 14px;
+  }
+  .running-header .title-right {
+    font-weight: bold;
+    color: #111827;
   }
   .cover-header {
     text-align: center;
-    border-bottom: 1.5px solid #111827;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
+    border-bottom: 2px solid #1e293b;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
   }
-  .cover-header .trust { font-size: 10pt; margin-bottom: 2px; }
-  .cover-header .univ { font-size: 19pt; font-weight: bold; letter-spacing: 0.4px; margin: 2px 0; }
-  .cover-header .act { font-size: 9pt; color: #374151; }
-  .cover-header .faculty { font-size: 11.5pt; font-weight: bold; margin-top: 6px; }
+  .cover-header .trust { font-size: 10pt; margin-bottom: 2px; color: #374151; }
+  .cover-header .univ { font-size: 20pt; font-weight: bold; letter-spacing: 0.6px; margin: 2px 0; color: #0f172a; }
+  .cover-header .act { font-size: 9pt; color: #4b5563; }
+  .cover-header .faculty { font-size: 11.5pt; font-weight: bold; margin-top: 8px; color: #111827; }
   .cover-header .school { font-size: 11pt; font-weight: bold; color: #991b1b; }
-  .cover-header .dept { font-size: 10.5pt; font-weight: bold; margin-top: 2px; }
+  .cover-header .dept { font-size: 10.5pt; font-weight: bold; margin-top: 2px; color: #111827; }
 
-  .meta-line { margin: 4px 0; font-size: 10.5pt; }
-  .section-title-sm { font-weight: bold; margin-top: 10px; margin-bottom: 3px; font-size: 10.5pt; }
+  .meta-line { margin: 5px 0; font-size: 10.6pt; }
+  .section-title-sm { font-weight: bold; margin-top: 10px; margin-bottom: 4px; font-size: 10.5pt; }
 
   table {
     width: 100%;
@@ -56,8 +61,8 @@
     font-size: 9.8pt;
   }
   th, td {
-    border: 1px solid #111827;
-    padding: 5px 8px;
+    border: 1px solid #334155;
+    padding: 6px 9px;
     text-align: left;
     vertical-align: top;
   }
@@ -65,20 +70,24 @@
     background: #eceae4;
     font-weight: bold;
     text-align: center;
+    color: #0f172a;
   }
   .center { text-align: center; }
 
   h1.doc-heading {
     text-align: center;
     font-size: 14pt;
-    letter-spacing: 0.5px;
-    margin: 8px 0 14px 0;
+    letter-spacing: 0.8px;
+    margin: 6px 0 16px 0;
     text-transform: uppercase;
+    color: #0f172a;
   }
   h2 {
     font-size: 12.5pt;
     margin: 14px 0 6px 0;
     color: #0f172a;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 3px;
   }
   h3 {
     font-size: 11pt;
@@ -86,69 +95,70 @@
     color: #1e293b;
   }
   p { margin: 6px 0; text-align: justify; }
-  ul, ol { margin: 5px 0 8px 20px; padding: 0; }
-  li { margin: 3px 0; }
+  ul, ol { margin: 5px 0 9px 22px; padding: 0; }
+  li { margin: 3.5px 0; }
 
   pre {
-    background: #f3f4f6;
-    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 3px solid #4f46e5;
     border-radius: 4px;
-    padding: 8px 10px;
+    padding: 8px 11px;
     font-family: "Consolas", "Courier New", monospace;
     font-size: 8.8pt;
-    line-height: 1.38;
+    line-height: 1.4;
     overflow-x: hidden;
     white-space: pre-wrap;
     margin: 6px 0 10px 0;
   }
   code {
     font-family: "Consolas", "Courier New", monospace;
-    font-size: 9pt;
-    background: #f3f4f6;
-    padding: 1px 3px;
+    font-size: 8.8pt;
+    background: #f1f5f9;
+    padding: 1px 4px;
     border-radius: 3px;
   }
 
   .toc-row {
     display: flex;
     align-items: baseline;
-    margin: 3.5px 0;
+    margin: 4px 0;
     font-size: 10pt;
   }
   .toc-row.sub { padding-left: 18px; font-size: 9.6pt; }
   .toc-row.bold { font-weight: bold; }
   .toc-dots {
     flex: 1;
-    border-bottom: 1px dotted #4b5563;
+    border-bottom: 1px dotted #64748b;
     margin: 0 6px;
   }
 
   .cover-showcase {
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     margin-top: 12px;
-    padding: 10px;
-    background: #eef2ff;
-    border: 1px solid #c7d2fe;
+    padding: 11px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
   }
   .cover-showcase img {
-    height: 195px;
+    height: 192px;
     border-radius: 10px;
     border: 1px solid #cbd5e1;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
   }
 
   .fig-grid {
     display: flex;
     justify-content: center;
     gap: 12px;
-    margin: 8px 0 4px 0;
+    margin: 10px 0 4px 0;
     flex-wrap: nowrap;
   }
   .fig-grid img {
-    max-height: 255px;
+    max-height: 252px;
     max-width: 31%;
     border-radius: 8px;
     border: 1px solid #cbd5e1;
@@ -160,7 +170,7 @@
   }
   .fig-single img {
     max-width: 96%;
-    max-height: 310px;
+    max-height: 300px;
     border-radius: 6px;
     border: 1px solid #cbd5e1;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
@@ -169,25 +179,35 @@
     text-align: center;
     font-size: 9.2pt;
     color: #374151;
-    margin: 4px 0 10px 0;
+    margin: 4px 0 12px 0;
     font-style: italic;
   }
   .table-caption {
     text-align: center;
-    font-size: 9.5pt;
+    font-size: 9.6pt;
     font-weight: bold;
-    margin: 8px 0 2px 0;
+    margin: 10px 0 4px 0;
+    color: #0f172a;
+  }
+  .links-box {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 8px;
+    line-height: 1.75;
+    font-size: 9.8pt;
   }
   .links-box a {
     color: #1d4ed8;
     text-decoration: underline;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
   .page-num {
     text-align: right;
-    font-size: 9.5pt;
-    color: #374151;
-    margin-top: 10px;
+    font-size: 9.2pt;
+    color: #4b5563;
+    margin-top: 12px;
   }
 </style>
 </head>
@@ -195,7 +215,7 @@
 
 <!-- PAGE 1: COVER PAGE -->
 <div class="cover-header">
-  <div class="trust">Srishyla Education Trust &reg;</div>
+  <div class="trust">Srishyla Education Trust (R)</div>
   <div class="univ">GM UNIVERSITY</div>
   <div class="act">(Established under the Karnataka State Act No. 19 of 2023)<br/>Post Box no-4, PB Road, Davangere-577006</div>
   <div class="faculty">FACULTY OF ENGINEERING AND TECHNOLOGY</div>
@@ -253,14 +273,17 @@
 
 <!-- PAGE 2: ABSTRACT -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 <h1 class="doc-heading">ABSTRACT</h1>
 
 <p>Chatting applications have to display new messages immediately, keep prior conversations accessible, and remain responsive on every screen size. This project is a chatting application called <strong>Pulse Chat</strong>, built with <strong>Flutter</strong> and <strong>Material 3</strong> from a single Dart codebase targeting Android, Windows desktop, and the web.</p>
 
-<p>The application provides display-name login with form validation, a searchable and filterable conversations list (<em>All</em>, <em>Unread</em>, and <em>Online</em>), Instagram-inspired gradient story rings with editable user notes (<em>Your Note</em>), unread message badges, direct and group chats, swipe-to-reply and quoted replies, interactive emoji reactions (&#10084;&#65039;, &#128293;, &#128514;, &#128558;, &#128079;), message copy/delete actions, conversation pinning, keyboard inset handling, and automatic scrolling. It supports both Light and Dark themes, along with a context-aware conversational reply generator and animated typing indicator.</p>
+<p>The application provides display-name login with form validation, a searchable and filterable conversations list (<em>All</em>, <em>Unread</em>, and <em>Online</em>), gradient story rings with editable status notes (<em>Your Note</em>), unread message badges, direct and group chats, swipe-to-reply and quoted replies, interactive message reactions (Heart, Fire, Laugh, Surprised, and Clap), message copy and delete actions, conversation pinning, keyboard inset handling, and automatic scrolling. It supports both Light and Dark themes, along with a context-aware conversational reply generator (<code>ChatReplyGenerator</code>) and an animated typing indicator.</p>
 
-<p>The report also documents what was learnt in class: installing Flutter, running the default counter app, composing widgets, customizing messages, colours, images, and shapes, and managing revision history with Git and GitHub. The source code is public on GitHub, the Flutter web build is compiled and verified in Chrome, and all 8 automated unit and widget tests pass with zero analyzer issues.</p>
+<p>The report also documents what was learnt in class: installing Flutter, running the default counter app, composing widgets, customizing messages, colours, images, and shapes, and managing revision history with Git and GitHub. The source code is public on GitHub, the Flutter web build is compiled and verified in Chrome, and all 8 automated unit and widget tests pass with zero static analyzer issues.</p>
 
 <p><strong>Keywords:</strong> Flutter, Dart, Material 3, Widgets, Chatting Application, Animations, Git, GitHub.</p>
 
@@ -268,7 +291,10 @@
 
 <!-- PAGE 3: CONTENTS -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 <h1 class="doc-heading">CONTENTS</h1>
 
 <div class="toc-row bold"><span>Abstract</span><span class="toc-dots"></span><span>i</span></div>
@@ -303,7 +329,10 @@
 
 <!-- PAGE 4: INTRO & OBJECTIVES -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h2>1. Introduction</h2>
 <h3>1.1 Background</h3>
@@ -314,7 +343,7 @@
 <h3>1.2 Scope of the Project</h3>
 <ul>
   <li>Runs from a single Flutter Material 3 codebase across Android, Windows desktop, and modern web browsers.</li>
-  <li>Supports direct conversations and group chats with text, emoji reactions, story notes, and quote replies.</li>
+  <li>Supports direct conversations and group chats with text, message reactions, story notes, and quote replies.</li>
   <li>Includes an offline-capable context-aware reply generator (<code>ChatReplyGenerator</code>) so interactive testing works immediately without external server setup.</li>
 </ul>
 
@@ -333,7 +362,10 @@
 
 <!-- PAGE 5: LEARNING FROM CLASS -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h2>3. Learning from the Class</h2>
 <h3>3.1 Installing Flutter</h3>
@@ -371,7 +403,10 @@ flutter run</pre>
 
 <!-- PAGE 6: DEMO & GIT -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h3>3.4 Changing a Simple Demo App</h3>
 <p>In class we practiced customizing a simple app by styling text boxes with colours, displaying images, and shaping containers with rounded borders and circles. Hot reload reflects saved changes in less than a second.</p>
@@ -403,7 +438,10 @@ git push origin main</pre>
 
 <!-- PAGE 7: TOPICS TABLE -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h3>3.6 Use of These Topics in Pulse Chat</h3>
 <div class="table-caption">Table 2: Mapping class topics to Pulse Chat features</div>
@@ -418,7 +456,7 @@ git push origin main</pre>
     <tr><td>Default app entry</td><td>Starts cleanly in <code>lib/main.dart</code> with <code>runApp(const PulseChatApp())</code></td></tr>
     <tr><td>Widgets</td><td>Modular widgets including <code>StoryRingAvatar</code>, <code>_ConversationTile</code>, and <code>_AnimatedMessageBubble</code></td></tr>
     <tr><td>Messages</td><td>Gradient outgoing message bubbles and elevated incoming bubbles with timestamps and read ticks</td></tr>
-    <tr><td>Colours &amp; Themes</td><td>Instagram-inspired coral-magenta-violet palette supporting Light and Dark modes via <code>PulseThemeScope</code></td></tr>
+    <tr><td>Colours &amp; Themes</td><td>Coral-magenta-violet palette supporting Light and Dark modes via <code>PulseThemeScope</code></td></tr>
     <tr><td>Shapes</td><td>Circular gradient story rings, stadium unread count badges, and asymmetric bubble corners</td></tr>
     <tr><td>Animations</td><td><code>PulsePageRoute</code> transitions, <code>Hero</code> avatar flights, staggered card entrances, and typing indicator dots</td></tr>
     <tr><td>Commit and push</td><td>Complete codebase, tests, and report hosted on GitHub (<code>tejashn107/chatting-app</code>)</td></tr>
@@ -429,7 +467,10 @@ git push origin main</pre>
 
 <!-- PAGE 8: DESIGN -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h2>4. Design</h2>
 <h3>4.1 System Architecture</h3>
@@ -476,7 +517,7 @@ git push origin main</pre>
     <tr><td>Models (<code>chat_models.dart</code>)</td><td>Immutable <code>ChatRoom</code> and <code>ChatMessage</code> classes, time formatters, and <code>ChatReplyGenerator</code></td></tr>
     <tr><td>Login (<code>login_screen.dart</code>)</td><td>Display name validation, entrance animation, and routing to <code>ChatsListScreen</code></td></tr>
     <tr><td>Chats List (<code>chats_list_screen.dart</code>)</td><td>Stories strip, <em>Your Note</em> editor, search bar, filter pills, unread badges, and room options</td></tr>
-    <tr><td>Chat View (<code>chat_screen.dart</code>)</td><td>Gradient bubbles, quote replies, emoji reactions, typing indicator, and auto-scroll</td></tr>
+    <tr><td>Chat View (<code>chat_screen.dart</code>)</td><td>Gradient bubbles, quote replies, message reactions, typing indicator, and auto-scroll</td></tr>
   </tbody>
 </table>
 
@@ -493,7 +534,10 @@ git push origin main</pre>
 
 <!-- PAGE 9: IMPLEMENTATION -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h2>5. Implementation</h2>
 <h3>5.1 Tools and Environment</h3>
@@ -515,8 +559,8 @@ git push origin main</pre>
 <h3>5.2 Features</h3>
 <ul>
   <li><strong>Login Screen:</strong> Validated display-name form, ambient gradient orbs, and gradient CTA button.</li>
-  <li><strong>Chats List:</strong> Horizontal Instagram-style story rings, editable <em>Your Note</em>, live keyword search, <em>All / Unread / Online</em> filter pills, pin/unread/delete bottom sheet, and new conversation dialog.</li>
-  <li><strong>Chat Screen:</strong> Gradient outgoing bubbles, geometric wallpaper painter, double-tap &#10084;&#65039; and long-press action sheet (react, reply, copy, delete), swipe-to-reply, quick emoji tray, and keyboard inset auto-scroll.</li>
+  <li><strong>Chats List:</strong> Horizontal story rings, editable <em>Your Note</em>, live keyword search, <em>All / Unread / Online</em> filter pills, pin/unread/delete bottom sheet, and new conversation dialog.</li>
+  <li><strong>Chat Screen:</strong> Gradient outgoing bubbles, geometric wallpaper painter, double-tap Heart reaction and long-press action sheet (react, reply, copy, delete), swipe-to-reply, quick reaction tray, and keyboard inset auto-scroll.</li>
   <li><strong>Themes:</strong> Animated Light and Dark mode switcher available in every app bar.</li>
 </ul>
 
@@ -544,7 +588,10 @@ git push origin main</pre>
 
 <!-- PAGE 10: ERROR HANDLING -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h3>5.4 Error Handling and Edge Cases</h3>
 <div class="table-caption">Table 5: Input validation and UI edge-case handling</div>
@@ -565,7 +612,10 @@ git push origin main</pre>
 
 <!-- PAGE 11: RESULTS SCREENSHOTS 1 -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h2>6. Results</h2>
 <h3>6.1 Screenshots &amp; Live Web Website</h3>
@@ -587,7 +637,10 @@ git push origin main</pre>
 
 <!-- PAGE 12: RESULTS SCREENSHOTS 2 -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <div class="fig-grid">
   <img src="screenshots/chats_list_light.png" alt="Chats List Light" />
@@ -606,7 +659,10 @@ git push origin main</pre>
 
 <!-- PAGE 13: WIDE SCREEN & TESTING -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <div class="fig-single">
   <img src="screenshots/web_wide_chats.png" alt="Wide Web Screen" style="max-height:270px;" />
@@ -631,7 +687,10 @@ git push origin main</pre>
 
 <!-- PAGE 14: GITHUB & CONCLUSION -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h3>6.3 The Project on GitHub</h3>
 <p>The complete Flutter source code, automated tests, web build configuration, and project documentation are hosted publicly on GitHub under <code>tejashn107/chatting-app</code>.</p>
@@ -642,7 +701,7 @@ git push origin main</pre>
 <div class="caption">Figure 7: The Pulse Chat repository on GitHub (<code>https://github.com/tejashn107/chatting-app</code>)</div>
 
 <h2>7. Conclusion and Future Scope</h2>
-<p><strong>Pulse Chat</strong> is a complete, responsive Flutter Material 3 chatting application that runs from a single codebase on desktop, Android, and the web. It implements validated login, searchable conversations with unread badges, story rings, gradient chat bubbles, emoji reactions, quote replies, light/dark themes, and automated tests, all versioned on GitHub.</p>
+<p><strong>Pulse Chat</strong> is a complete, responsive Flutter Material 3 chatting application that runs from a single codebase on desktop, Android, and the web. It implements validated login, searchable conversations with unread badges, story rings, gradient chat bubbles, message reactions, quote replies, light/dark themes, and automated tests, all versioned on GitHub.</p>
 
 <p><strong>Future scope:</strong> The application can be extended with:</p>
 <ul>
@@ -655,10 +714,13 @@ git push origin main</pre>
 
 <!-- PAGE 15: REFERENCES & LINKS -->
 <div class="page-break"></div>
-<div class="running-header">Pulse Chat</div>
+<div class="running-header">
+  <span>Tejas H N (U25E01CS156)</span>
+  <span class="title-right">Pulse Chat</span>
+</div>
 
 <h2>8. References</h2>
-<ol style="font-size:9.8pt;line-height:1.55;">
+<ol style="font-size:9.8pt;line-height:1.6;">
   <li>Flutter documentation, <a href="https://docs.flutter.dev">https://docs.flutter.dev</a></li>
   <li>Dart language documentation, <a href="https://dart.dev/language">https://dart.dev/language</a></li>
   <li>Material 3 in Flutter, <a href="https://docs.flutter.dev/ui/design/material">https://docs.flutter.dev/ui/design/material</a></li>
@@ -667,11 +729,12 @@ git push origin main</pre>
 </ol>
 
 <h2>9. Project Links</h2>
-<div class="links-box" style="margin-top:8px;line-height:1.7;">
+<div class="links-box">
   <div><strong>Student Name &amp; USN:</strong> Tejas H N &mdash; U25E01CS156</div>
   <div><strong>GitHub Source Code:</strong> <a href="https://github.com/tejashn107/chatting-app">https://github.com/tejashn107/chatting-app</a></div>
   <div><strong>Flutter Web Build Output:</strong> <code>build/web/index.html</code> (compiled via <code>flutter build web</code>)</div>
-  <div><strong>Project Report (Markdown):</strong> <a href="https://github.com/tejashn107/chatting-app/blob/main/docs/PROJECT_REPORT.md">https://github.com/tejashn107/chatting-app/blob/main/docs/PROJECT_REPORT.md</a></div>
+  <div><strong>Project Report (Markdown):</strong> <a href="https://github.com/tejashn107/chatting-app/blob/main/docs/PROJECT_REPORT.md">docs/PROJECT_REPORT.md on GitHub</a></div>
+  <div><strong>Printable PDF Report:</strong> <code>docs/Pulse_Chat_Report_Tejas_HN.pdf</code></div>
 </div>
 
 <div class="page-num">Page 12</div>
